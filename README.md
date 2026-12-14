@@ -1,58 +1,90 @@
-# ◈ WiliExplorer 7.0
+# WiliExplorer v7.0 — Runtime Scene Inspector & Universal Asset Viewer
 
-مستكشف بصري متقدم لتجارب **Roblox**، بواجهة متجاوبة صُممت للهاتف والكمبيوتر.
+An in-engine runtime explorer, multi-type asset previewer, and live telemetry console for **Roblox** experiences, engineered in modular **Luau** with automated `luaparse` + `fengari` syntax/AST verification and full desktop/mobile responsiveness.
 
-> الإصدار 7: **عارض شامل لكل الأنواع** — معاينة حقيقية لكل ملف مهما كان نوعه (كود، صوت، صورة، فيديو، مجسم ثلاثي الأبعاد، حركة، واجهة، تأثير، إضاءة، قيمة، اتصال...) وواجهة حية بأزرار مرتبة تلقائياً.
+> **Documentation:** English (below) · [User Guide (EN)](docs/README_EN.md) · [الدليل بالعربية (AR)](docs/README_AR.md) · [المعمارية الكاملة (Architecture AR)](docs/ARCHITECTURE_AR.md) · [Security Policy](SECURITY.md)
 
-## ما الجديد في 7.0
+---
 
-- **عارض شامل لكل ملف:** معاينة مخصصة لكل نوع بدل شاشة معلومات ثابتة — اقرأ §الوحدات الأساسية.
-- **معاينة ثلاثية الأبعاد:** المجسمات والأجزاء تُعرض داخل `ViewportFrame` مع كاميرا ذكية وتدوير تلقائي.
-- **تبويب خصائص قابل للتعديل** داخل العارض لكل عنصر (نصوص/أرقام/منطقي + حفظ فوري).
-- **شريط أدوات مرتب تلقائياً:** أزرار النافذة في `UIListLayout` — لا تداخل ولا مواضع عشوائية — مع تلميحات.
-- **أيقونات منفصلة عن النصوص دائماً:** لا تشابك مع RTL — سجل `Icons` مركزي يغطي +120 نوع.
-- **حياة في الواجهة:** وحدة `Animations` أصبحت محمّلة فعلاً وتُستخدم في دخول الشاشات وأزرار Hover/Press.
-- **شجرة أقوى:** 13 فلتر فئة، فرز بالاسم/النوع، قائمة سياق بالضغط المطوّل، زر فتح لكل صف.
-- **أدوات مطوّر أعمق:** فحص صارم بصياغة Lua حقيقية (fengari) + وثيقة معمارية كاملة في `docs/ARCHITECTURE_AR.md`.
+## Highlights & Capabilities
 
-## الوحدات الأساسية
+- **Universal Viewer v7 (`src/UI/FileViewer.lua`):** Renders dedicated, interactive previews across **120+ Roblox instance classes** rather than static metadata tables:
+  - **3D Models & BaseParts:** Live auto-rotating 3D preview inside an isolated `ViewportFrame` with dynamic camera framing.
+  - **Scripts:** Full Lua/Luau syntax highlighting (`src/Utils/Highlighter.lua`) with inline view/edit workflows.
+  - **Audio, Images & Video:** Embedded sound transport controls (play/pause, loop, volume, playback speed) and high-res media inspection with instant asset-ID copy.
+  - **GUI, Lighting, Effects & Animations:** Scaled miniature GUI canvas with zoom, live light/particle controls, and animation playback inspection.
+  - **Live Property & Attribute Editor:** Type-aware inline editing for primitives, booleans, tags, and attributes (`src/Core/PropertyEditor.lua`).
+- **Cancellable Incremental Scene Scanner (`src/Core/FileScanner.lua`):** Batched traversal with configurable memory/object caps, 13 category filters, and chunked full-path search that avoids frame drops on dense hierarchies.
+- **Built-in Developer Telemetry Console (`DEV`):** Self-contained workspace reporting real-time FPS, memory footprint, network latency, session uptime, and experience diagnostics—strictly read-only for remote endpoints (never fires `RemoteEvent`s or installs invasive metatable hooks).
+- **Responsive Desktop & Mobile UX + RTL Layout Engine:** Touch-safe `≥44px` hit targets, automatic `UIListLayout` top-bar clustering, power-saver throttling, and bidirectional `EN` / `AR` localization (`src/Utils/Language.lua`) with decoupled icon rendering (`src/Utils/Icons.lua`).
 
-| المسار | الوظيفة |
-|---|---|
-| `src/Loader.lua` | تحميل الوحدات بالترتيب من Config مع cache ومعالجة الفشل |
-| `src/Config.lua` | الإصدار والإعدادات وقائمة الوحدات المحمّلة |
-| `src/Core/FileScanner.lua` | تصنيف +120 نوع، معلومات غنية، قراءة/كتابة المصدر، بحث مجزّأ |
-| `src/UI/FileViewer.lua` | **العارض الشامل v7** (معاينة لكل الأنواع + خصائص + عناصر فرعية) |
-| `src/UI/TreeView.lua` | الشجرة مع فلاتر كاملة وفرز وقائمة سياق |
-| `src/UI/MainFrame.lua` | الإطار الرئيسي وشريط الأدوات المرتب تلقائياً |
-| `src/UI/KlimboMenu.lua` | وحدة المطوّر (فحص/أداء/إعدادات) بدون سكربتات خارجية |
-| `src/Utils/Highlighter.lua` | تلوين Lua كامل للأكواد |
-| `src/Utils/Icons.lua` | سجل الأيقونات المركزي + أدوات فصل الأيقونة عن النص |
-| `src/Utils/Language.lua` | الترجمة العربية والإنجليزية + RTL |
-| `src/Utils/DesignSystem.lua` | التصميم المتجاوب وtokens |
+---
 
-## التشغيل
+## System Architecture
+
+```mermaid
+flowchart TD
+    L["src/Loader.lua<br/>Ordered Module Loader & Fault Isolation"] --> C["src/Config.lua<br/>Manifest & Runtime Flags"]
+    L --> CORE["Core Engine (src/Core/)<br/>FileScanner · TreeBuilder · GameAnalyzer · PropertyEditor"]
+    L --> UI["UI Layer (src/UI/)<br/>MainFrame · TreeView · FileViewer v7 · AnalyzerUI · DeepAnalysis"]
+    L --> UTILS["Design & Localization (src/Theme/ & src/Utils/)<br/>DesignSystem · Animations · Highlighter · Icons · EN/AR RTL"]
+```
+
+### Key Modules
+
+| Path | Responsibility |
+| :--- | :--- |
+| `src/Loader.lua` | Deterministic dependency loader with module caching and graceful optional-capability fallback |
+| `src/Config.lua` | Version manifest, runtime limits, and ordered module registry |
+| `src/Core/FileScanner.lua` | Classifies 120+ Roblox types, extracts rich metadata, and executes chunked non-blocking searches |
+| `src/Core/TreeBuilder.lua` | Incremental hierarchy builder backing the filterable 13-category `TreeView` |
+| `src/Core/PropertyEditor.lua` | Validated inline property, tag, and attribute mutation layer |
+| `src/UI/FileViewer.lua` | Universal Viewer v7 (`ViewportFrame` 3D preview, code viewer, audio player, GUI/effect inspectors) |
+| `src/UI/AnalyzerUI.lua` | Built-in `DEV` console (cancellable scan control, FPS/memory/latency telemetry, power-saver mode) |
+| `src/Utils/Highlighter.lua` | Lexical Lua/Luau tokenizer and syntax colorizer |
+| `src/Utils/DesignSystem.lua` | Responsive layout tokens adapting across mobile, tablet, and desktop viewports |
+
+---
+
+## Local Verification & Build Tooling
+
+The repository ships with static verification scripts powered by **Node.js** (`luaparse` + `fengari` real Lua VM parser) and a Python SHA-256 manifest builder:
+
+```bash
+# Install dev dependencies (luaparse, fengari)
+npm install
+
+# Run static policy checks + strict Lua syntax/AST validation across all modules
+npm run check
+
+# Generate release manifest with SHA-256 integrity digests
+npm run build
+```
+
+### Runtime Entry Point
+
+In a Luau runtime environment supporting `HttpGet` and `loadstring`:
 
 ```lua
 loadstring(game:HttpGet("https://raw.githubusercontent.com/ilyesguers/WiliExplorer/main/src/Loader.lua"))()
 ```
 
-يتطلب التنفيذ بيئة تدعم `HttpGet` و`loadstring`. بعض خصائص القراءة أو النسخ تعتمد على قدرات بيئة التشغيل، لذلك يتعامل المحمّل معها كوحدات اختيارية عند الإمكان.
+---
 
-## أدوات المطوّر
+## Repository Structure
 
-```bash
-npm install
-npm run check   # فحص صياغة + سياسات + فحص صارم (fengari)
-npm run build   # build manifest مع توقيعات SHA-256
+```text
+.
+├── src/
+│   ├── Loader.lua            # Bootstrapper & fault-tolerant module loader
+│   ├── Config.lua            # Configuration & module load order
+│   ├── Core/                 # FileScanner, TreeBuilder, PropertyEditor, GameAnalyzer, ErrorHandler
+│   ├── Security/             # Configurable endpoint auth & session helpers (see SECURITY.md)
+│   ├── Theme/                # Color tokens, typography, animations, visual assets
+│   ├── UI/                   # MainFrame, TreeView, FileViewer, ContextMenu, AnalyzerUI
+│   └── Utils/                # DesignSystem, Lua Highlighter, 120+ class Icons, EN/AR Language
+├── tools/                    # check-lua.js, check-lua-strict.js, build_manifest.py
+├── docs/                     # README_EN.md, README_AR.md, ARCHITECTURE_AR.md
+├── CHANGELOG.md
+└── SECURITY.md
 ```
-
-اقرأ `docs/ARCHITECTURE_AR.md` لخريطة الملفات الكاملة وترابط الوحدات والعيوب التي أُصلحت.
-
-## الأجهزة
-
-- الهاتف: واجهة compact وأهداف لمس لا تقل عن 44px حيث أمكن.
-- الجهاز اللوحي: نافذة مرنة مع استغلال أفضل للمساحة.
-- الكمبيوتر: نافذة أوسع، اختصارات لوحة مفاتيح، وتأثيرات بصرية محسوبة.
-
-> © 2026 WiliExplorer — Universal Viewer Edition
